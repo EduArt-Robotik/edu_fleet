@@ -34,10 +34,12 @@ public:
     GlobalError2D() = default;
   };
 
-  PathHandler(tf2::Duration transform_tolerance, std::shared_ptr<tf2_ros::Buffer> tf, std::shared_ptr<CostmapHandler> costmap_handler);
+  PathHandler(std::shared_ptr<CostmapHandler> costmap_handler);
   ~PathHandler() = default;
 
-  // TODO: Reject paths that dont contain poses
+  /**
+  * @throw std::runtime_error if the path is empty
+  */
   void setPlan(const nav_msgs::msg::Path& path);
 
   /**
@@ -69,7 +71,7 @@ protected:
   void updateNearestIndex(const geometry_msgs::msg::PoseStamped& robot_pose);
 
   /**
-   * @brief project a given point onto the path segment
+   * @brief project a given point onto the path segment there is no checking for segment bounds
    * @param end_index the index to the point at the end of the path segment
    */
   geometry_msgs::msg::Point projectPoint(const geometry_msgs::msg::Point& point, size_t end_index);
@@ -81,8 +83,6 @@ protected:
 
   double getAngleError(const geometry_msgs::msg::PoseStamped& robot_pose);
 
-  tf2::Duration transform_tolerance_;
-  std::shared_ptr<tf2_ros::Buffer> tf_;
   nav_msgs::msg::Path global_plan_;
 
   std::shared_ptr<CostmapHandler> costmap_handler_;

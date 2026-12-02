@@ -39,7 +39,6 @@ class MecanumController : public nav2_core::Controller
 public:
   struct Parameter {
     double control_duration = 0.05; // control loop duration in seconds
-    double transform_tolerance = 1.0;
     double max_linear_vel = 0.25;
     double max_angular_vel = 1.0;
     double max_linear_accel = 0.5;
@@ -168,7 +167,6 @@ protected:
   rclcpp::Logger logger_{ rclcpp::get_logger("MecanumController") };
 
   rclcpp_lifecycle::LifecycleNode::WeakPtr node_;
-  std::shared_ptr<tf2_ros::Buffer> tf_;
   std::shared_ptr<PathHandler> path_handler_;
   std::shared_ptr<CostmapHandler> costmap_handler_;
 

@@ -23,17 +23,15 @@ distanceBetweenPoses(const geometry_msgs::msg::PoseStamped& pose1, const geometr
   );
 }
 
-PathHandler::PathHandler(tf2::Duration transform_tolerance, std::shared_ptr<tf2_ros::Buffer> tf, std::shared_ptr<CostmapHandler> costmap_handler)
-  : transform_tolerance_(transform_tolerance)
-  , tf_(tf)
-  , costmap_handler_(costmap_handler)
+  PathHandler::PathHandler(std::shared_ptr<CostmapHandler> costmap_handler)
+    : costmap_handler_(costmap_handler)
   {};
 
 void PathHandler::setPlan(const nav_msgs::msg::Path& path)
 {
-  if(path.poses.empty())
+  if(path.poses.size() < 2)
   {
-    throw std::invalid_argument("PathHandler::setPlan: path contains no poses");
+    throw std::invalid_argument("PathHandler::setPlan: path contains less than 2 poses");
   }
   global_plan_ = path;
   max_index_ = path.poses.size() - 1;
@@ -62,8 +60,8 @@ PathHandler::GlobalError2D PathHandler::getGlobalError(const geometry_msgs::msg:
 
   // along error is the vector along the path segment from the projected point
   global_error.along = Eigen::Vector2d(
-    global_plan_.poses[nearest_index_].pose.position.x - global_plan_.poses[nearest_index_-1].pose.position.x,
-    global_plan_.poses[nearest_index_].pose.position.y - global_plan_.poses[nearest_index_-1].pose.position.y
+    global_plan_.poses[nearest_index_].pose.position.x - projected_point.x,
+    global_plan_.poses[nearest_index_].pose.position.y - projected_point.y
   );
   global_error.along.normalize();
   global_error.along *= getLinearGoalDistance(robot_pose); // scale the along error by the remaining distance to the goal
@@ -77,9 +75,17 @@ PathHandler::GlobalError2D PathHandler::getGlobalError(const geometry_msgs::msg:
 
 double PathHandler::getLinearGoalDistance(const geometry_msgs::msg::PoseStamped& robot_pose) 
 {
+  /*
+  project the robot pose first, so its only components along the path
+  */
   const auto& poses = global_plan_.poses;
 
-  double distance = distanceBetweenPoses(robot_pose, poses[nearest_index_]);
+  // use projection without limit to be able to correct overshoots
+  const auto projected_point = projectPoint(robot_pose.pose.position, nearest_index_);
+  geometry_msgs::msg::PoseStamped projected_pose;
+  projected_pose.pose.position = projected_point;
+
+  double distance = distanceBetweenPoses(projected_pose, poses[nearest_index_]);
 
   for (uint i = nearest_index_; i <= max_index_ - 1; ++i) {
     distance += distanceBetweenPoses(poses[i], poses[i + 1]);
@@ -153,8 +159,10 @@ void PathHandler::findNearestIndex(const geometry_msgs::msg::PoseStamped& robot_
 void PathHandler::updateNearestIndex(const geometry_msgs::msg::PoseStamped& robot_pose)
 {
   double factor = getProjectionFactor(robot_pose.pose.position, nearest_index_);
-  if (factor > 1.0 && nearest_index_ < max_index_) {
+  if (factor >= 1.0 && nearest_index_ < max_index_) {
     ++nearest_index_;
+  } else if (factor < 0.0 && nearest_index_ > 1) {
+    --nearest_index_;
   }
 }
 
@@ -174,10 +182,8 @@ geometry_msgs::msg::Point PathHandler::projectPoint(
   const double dx = point2.x - point1.x;
   const double dy = point2.y - point1.y;
 
+  // no clamping to segment bounds
   double t = getProjectionFactor(point, end_index);
-
-  // Clamp to segment
-  t = std::clamp(t, 0.0, 1.0);
 
   // Calculate projected point
   geometry_msgs::msg::Point projected_point;

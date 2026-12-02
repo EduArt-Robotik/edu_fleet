@@ -1,11 +1,12 @@
 #include "edu_fleet/mecanum_path_controller/costmap_handler.hpp"
 #include <memory>
 #include <nav2_costmap_2d/costmap_2d_ros.hpp>
+#include <rclcpp/logging.hpp>
 
 namespace edu_fleet::mecanum_path_controller {
 
-    CostmapHandler::CostmapHandler(std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap)
-    : local_costmap_ros_(costmap), local_costmap_(costmap->getCostmap())
+    CostmapHandler::CostmapHandler(nav2_costmap_2d::Costmap2D & costmap)
+    : costmap_(costmap)
     {
 
     }
@@ -17,13 +18,13 @@ namespace edu_fleet::mecanum_path_controller {
     {
         // Lock costmap while reading.
         std::unique_lock<nav2_costmap_2d::Costmap2D::mutex_t> lock(
-            *(local_costmap_->getMutex())
+            *(costmap_.getMutex())
         );
 
         // convert from world coordinates to map cells
         unsigned int start_x, start_y, end_x, end_y;
-        if (local_costmap_->worldToMap(start.x, start.y, start_x, start_y) == false
-            || local_costmap_->worldToMap(end.x, end.y, end_x, end_y) == false)
+        if (costmap_.worldToMap(start.x, start.y, start_x, start_y) == false
+            || costmap_.worldToMap(end.x, end.y, end_x, end_y) == false)
         {
             RCLCPP_WARN(logger_, "Start or end point is outside the costmap");
             return 1.0; // no data available -> no collision assumed
@@ -36,7 +37,11 @@ namespace edu_fleet::mecanum_path_controller {
             std::bind(&CostmapHandler::findMaxCost, this, std::placeholders::_1, std::placeholders::_2, std::ref(max_cost))
         );
 
-        if (max_cost >= cost_max)
+        /** 
+         * If the maximum cost along the segment exceeds the allowed cost_max, the segment is considered not traversable.
+         * Unknown cells (NO_INFORMATION) are treated as high cost and are not traversable.
+         */
+        if (max_cost > cost_max)
             return 0.0; // indicate that the segment is not traversable due to high cost
 
         
@@ -72,7 +77,8 @@ namespace edu_fleet::mecanum_path_controller {
         int ix = 0;
         int iy = 0;
 
-        visit(x, y);
+        if (!visit(x, y))
+            return;
 
         while (ix < nx || iy < ny)
         {
@@ -123,8 +129,8 @@ namespace edu_fleet::mecanum_path_controller {
 
     bool CostmapHandler::findMaxCost(int mx, int my, unsigned char & max_cost)
     {
-        max_cost = std::max(max_cost, local_costmap_->getCost(mx, my));
-        return max_cost >= nav2_costmap_2d::LETHAL_OBSTACLE;
+        max_cost = std::max(max_cost, costmap_.getCost(mx, my));
+        return max_cost <= nav2_costmap_2d::LETHAL_OBSTACLE;
     }
 
 }

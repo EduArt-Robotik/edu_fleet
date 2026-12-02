@@ -11,7 +11,7 @@ namespace edu_fleet::mecanum_path_controller {
 class CostmapHandler
 {
 public:
-    CostmapHandler(std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap);
+    CostmapHandler(nav2_costmap_2d::Costmap2D & costmap);
     ~CostmapHandler() = default;
 
     double checkSegment(
@@ -50,8 +50,7 @@ protected:
     */
     bool findMaxCost(int mx, int my, unsigned char & max_cost);
 
-    std::shared_ptr<nav2_costmap_2d::Costmap2DROS> local_costmap_ros_;
-    std::unique_ptr<nav2_costmap_2d::Costmap2D> local_costmap_;
+    nav2_costmap_2d::Costmap2D& costmap_;
     rclcpp::Logger logger_{ rclcpp::get_logger("edu_CostmapHandler") };
 };
 

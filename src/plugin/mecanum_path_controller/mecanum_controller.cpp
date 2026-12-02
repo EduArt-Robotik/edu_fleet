@@ -26,7 +26,6 @@ MecanumController::Parameter MecanumController::loadParameters(const std::string
 {
   Parameter param;
   // Declare parameters with default values first
-  node->declare_parameter(prefix + "transform_tolerance", param.transform_tolerance);
   node->declare_parameter(prefix + "max_linear_vel", param.max_linear_vel);
   node->declare_parameter(prefix + "max_angular_vel", param.max_angular_vel);
   node->declare_parameter(prefix + "max_linear_accel", param.max_linear_accel);
@@ -37,7 +36,6 @@ MecanumController::Parameter MecanumController::loadParameters(const std::string
   node->declare_parameter(prefix + "controller_frequency", 1/param.control_duration);
 
   // Then get the parameters from the node
-  node->get_parameter(prefix + "transform_tolerance", param.transform_tolerance);
   node->get_parameter(prefix + "max_linear_vel", param.max_linear_vel);
   node->get_parameter(prefix + "max_angular_vel", param.max_angular_vel);
   node->get_parameter(prefix + "max_linear_accel", param.max_linear_accel);
@@ -92,7 +90,7 @@ void MecanumController::loadScalingFunctions(
 void MecanumController::configure(
   const rclcpp_lifecycle::LifecycleNode::WeakPtr& parent,
   std::string name,
-  std::shared_ptr<tf2_ros::Buffer> tf,
+  std::shared_ptr<tf2_ros::Buffer> /*tf*/,
   std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap_ros
 )
 {
@@ -102,17 +100,14 @@ void MecanumController::configure(
     throw nav2_core::ControllerException("Unable to lock node!");
   }
 
-  tf_ = tf;
   plugin_name_ = name;
   logger_ = node->get_logger();
 
   param_ = loadParameters(plugin_name_ + ".", node);
   loadScalingFunctions(plugin_name_ + ".", node);
 
-  costmap_handler_ = std::make_shared<CostmapHandler>(costmap_ros);
-  path_handler_ = std::make_shared<edu_fleet::mecanum_path_controller::PathHandler>(
-      tf2::durationFromSec(param_.transform_tolerance), tf_, costmap_handler_
-  );
+  costmap_handler_ = std::make_shared<CostmapHandler>(*costmap_ros->getCostmap());
+  path_handler_ = std::make_shared<edu_fleet::mecanum_path_controller::PathHandler>(costmap_handler_);
 }
 
 void MecanumController::cleanup()
@@ -191,7 +186,7 @@ geometry_msgs::msg::TwistStamped MecanumController::computeVelocityCommands(
 }
 
 geometry_msgs::msg::Twist MecanumController::convertToTwist(
-  const PathHandler::GlobalError2D& global_error,
+  const PathHandler::GlobalError2D& control_command,
   const geometry_msgs::msg::PoseStamped& robot_pose)
 {
   geometry_msgs::msg::Twist twist;
@@ -203,15 +198,15 @@ geometry_msgs::msg::Twist MecanumController::convertToTwist(
   const Eigen::Rotation2Dd global_to_robot(-robot_yaw);
 
   // Transform vectors into robot frame
-  const Eigen::Vector2d projection_robot = global_to_robot * global_error.projection;
-  const Eigen::Vector2d along_robot = global_to_robot * global_error.along;
+  const Eigen::Vector2d projection_robot = global_to_robot * control_command.projection;
+  const Eigen::Vector2d along_robot = global_to_robot * control_command.along;
 
   // Assign translational components
   twist.linear.x = projection_robot.x() + along_robot.x();
   twist.linear.y = projection_robot.y() + along_robot.y();
 
   // Yaw is already in robot frame
-  twist.angular.z = global_error.yaw;
+  twist.angular.z = control_command.yaw;
 
   return twist;
 }

@@ -29,11 +29,13 @@ controller_server:
     # DWB parameters
     FollowPath:
       plugin: "edu_fleet::mecanum_path_controller::MecanumController"
-      transform_tolerance: 1.0
       max_linear_vel: 0.5
       max_angular_vel: 0.4
       max_linear_accel: 0.7
       max_angular_accel: 1.0
+      projection_gain: 2.0
+      along_gain: 0.7
+      angular_gain: 1.0
       acceleration_velocity_scaling:
         enable: true
       collision_velocity_scaling:
