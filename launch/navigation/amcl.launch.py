@@ -31,6 +31,8 @@ def generate_launch_description():
         'map.yaml'
     ])
 
+    map_file = '/workspaces/edu_ros2/maps/depot/depot-2cm.yaml'
+
     # Check if environment variable "FILTER_FILE" is set. 
     # If set -> use Keep-out-zone filter
     # If not set -> -
@@ -181,7 +183,7 @@ def generate_launch_description():
             Node(
                 package='nav2_lifecycle_manager',
                 executable='lifecycle_manager',
-                name='lifecycle_manager_navigation',
+                name='lifecycle_manager_localization',
                 output='screen',
                 arguments=['--ros-args', '--log-level', log_level],
                 parameters=[{'use_sim_time': use_sim_time},
