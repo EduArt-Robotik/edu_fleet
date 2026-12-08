@@ -79,7 +79,7 @@ def generate_launch_description() -> LaunchDescription:
     # Map fully qualified names to relative ones so the node's namespace can be prepended.
     # Do not do this step if you only have one robot
     # remappings = [('/tf', 'tf'), ('/tf_static', 'tf_static')]
-    remappings = []
+    remappings = [('odom', robot_namespace + '/odometry')]
 
     # Create our own temporary YAML files that include substitutions
     param_substitutions = {
@@ -87,7 +87,7 @@ def generate_launch_description() -> LaunchDescription:
         'autostart': autostart,
         'global_frame': tf_prefix + 'map',
         'robot_base_frame': tf_prefix + 'base_link',
-        'odom_topic': robot_namespace + 'odometry',
+        'odom_topic': robot_namespace + '/odometry',
         'topic': robot_namespace + 'scan',
         'filter_info_topic': robot_namespace + 'costmap_filter_info',
         'local_costmap.local_costmap.ros__parameters.keepout_filter.enabled': use_keepout_zones,

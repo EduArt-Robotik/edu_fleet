@@ -30,7 +30,7 @@ controller_server:
     controller_frequency: 20.0
     costmap_update_timeout: 0.30
     min_x_velocity_threshold: 0.001
-    min_y_velocity_threshold: 0.5
+    min_y_velocity_threshold: 0.001
     min_theta_velocity_threshold: 0.001
     failure_tolerance: 0.3
     progress_checker_plugins: ["progress_checker"]
@@ -73,7 +73,7 @@ controller_server:
       acceleration_velocity_scaling:
         enable: true
       collision_velocity_scaling:
-        enable: false
+        enable: true
         stop_cost: 200 # Stop the robot if the path contains a cost > this value
         lookahead: 0.5
 
@@ -142,7 +142,7 @@ global_costmap:
       global_frame: map
       robot_base_frame: base_link
       robot_radius: 0.25
-      resolution: 0.05
+      resolution: 0.1
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
       obstacle_layer:
