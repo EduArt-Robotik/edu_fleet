@@ -32,10 +32,10 @@ def get_lifecycle_nodes(context):
         'route_server',
         'behavior_server',
         'velocity_smoother',
-        'collision_monitor',
+        # 'collision_monitor',
         'bt_navigator',
         'waypoint_follower',
-        'docking_server',
+        # 'docking_server',
         'following_server',
     )
 
@@ -88,7 +88,7 @@ def generate_launch_description() -> LaunchDescription:
         'global_frame': tf_prefix + 'map',
         'robot_base_frame': tf_prefix + 'base_link',
         'odom_topic': robot_namespace + '/odometry',
-        'topic': robot_namespace + 'scan',
+        # 'topic': robot_namespace + 'scan',
         'filter_info_topic': robot_namespace + 'costmap_filter_info',
         'local_costmap.local_costmap.ros__parameters.keepout_filter.enabled': use_keepout_zones,
         'global_costmap.global_costmap.ros__parameters.keepout_filter.enabled': use_keepout_zones
@@ -185,7 +185,7 @@ def generate_launch_description() -> LaunchDescription:
         condition=IfCondition(PythonExpression(['not ', use_composition])),
         actions=[
             SetParameter('use_sim_time', use_sim_time),
-            PushROSNamespace(namespace=namespace),
+            PushROSNamespace(namespace=robot_namespace),
             Node(
                 package='nav2_controller',
                 executable='controller_server',
@@ -195,7 +195,8 @@ def generate_launch_description() -> LaunchDescription:
                 parameters=[configured_params],
                 arguments=['--ros-args', '--log-level', log_level],
                 remappings=remappings
-                + [('cmd_vel', robot_namespace + '/autonomous/cmd_vel')],
+                + [('cmd_vel', robot_namespace + '/autonomous/cmd_vel'),
+                (robot_namespace + '/local_costmap/sensorring_pointcloud',robot_namespace + '/pointcloud/point_cloud')],
             ),
             Node(
                 package='nav2_smoother',
@@ -275,28 +276,28 @@ def generate_launch_description() -> LaunchDescription:
                 remappings=remappings
                 + [('cmd_vel', robot_namespace + '/autonomous/cmd_vel')],
             ),
-            Node(
-                package='nav2_collision_monitor',
-                executable='collision_monitor',
-                name='collision_monitor',
-                output='screen',
-                respawn=use_respawn,
-                respawn_delay=2.0,
-                parameters=[configured_params],
-                arguments=['--ros-args', '--log-level', log_level],
-                remappings=remappings,
-            ),
-            Node(
-                package='opennav_docking',
-                executable='opennav_docking',
-                name='docking_server',
-                output='screen',
-                respawn=use_respawn,
-                respawn_delay=2.0,
-                parameters=[configured_params],
-                arguments=['--ros-args', '--log-level', log_level],
-                remappings=remappings,
-            ),
+            # Node(
+            #     package='nav2_collision_monitor',
+            #     executable='collision_monitor',
+            #     name='collision_monitor',
+            #     output='screen',
+            #     respawn=use_respawn,
+            #     respawn_delay=2.0,
+            #     parameters=[configured_params],
+            #     arguments=['--ros-args', '--log-level', log_level],
+            #     remappings=remappings,
+            # ),
+            # Node(
+            #     package='opennav_docking',
+            #     executable='opennav_docking',
+            #     name='docking_server',
+            #     output='screen',
+            #     respawn=use_respawn,
+            #     respawn_delay=2.0,
+            #     parameters=[configured_params],
+            #     arguments=['--ros-args', '--log-level', log_level],
+            #     remappings=remappings,
+            # ),
             Node(
                 package='opennav_following',
                 executable='opennav_following',
